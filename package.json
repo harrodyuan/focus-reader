@@ -1,0 +1,8 @@
+{
+  "name": "focus-reader",
+  "version": "0.1.0",
+  "description": "Turn a PDF into a page that reads it aloud, one part at a time",
+  "private": true,
+  "type": "module",
+  "dependencies": { "phonemizer": "1.2.1" }
+}

@@ -1,0 +1,13 @@
+# Only the tool itself goes in. Papers, readers, notes, sound and the voice model stay out.
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/focus-reader
+!/focus_reader.py
+!/package-lock.json
+!/package.json
+!/phonemes.mjs
+!/reader.html
+!/requirements.txt
+!/setup.sh

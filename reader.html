@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="generator" content="focus-reader"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@TITLE@ - focus reader</title><style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f2f4f5);--soft:light-dark(#55606a,#a9b4bd);--line:light-dark(#d9dee2,#333c44);--hot:#ffd84a}
+*{box-sizing:border-box;min-width:0}html{scrollbar-gutter:stable}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 "Avenir Next",system-ui,sans-serif;overflow-x:clip}
+#pages{max-width:960px;margin:0 auto;padding:22vh 0 62vh}.pg{position:relative;overflow:hidden;background:#fff;margin-bottom:14px}.pg>img{display:block;width:100%;opacity:.1;transition:opacity .2s}
+body.full .pg>img{opacity:1}.cut{position:absolute;overflow:hidden}.cut img{position:absolute;max-width:none}
+.sen,.wd{position:absolute;mix-blend-mode:multiply;pointer-events:none}.sen{background:#fff3bf}.wd{background:#ffc91f}
+.hit{position:absolute;cursor:pointer}.hit:hover{outline:2px solid #2f8fd0}
+#bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:12px max(16px,calc(50vw - 480px)) 14px}
+#easy{margin:0 0 10px;font-size:21px;line-height:1.35;font-weight:600;max-width:60ch;min-height:2.7em}#easy small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}button,select{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+#play{background:var(--hot);color:#101418;font-weight:700;min-width:120px}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}button:disabled{opacity:.3}[hidden]{display:none!important}
+#n{margin-left:auto;font-size:15px;color:var(--soft)}#pr{height:5px;background:var(--line);margin-bottom:12px}#pr i{display:block;height:100%;background:var(--hot)}
+details{position:relative}summary{list-style:none;cursor:pointer;min-height:44px;padding:9px 14px;border:1px solid var(--line);font-size:16px}#set{position:absolute;bottom:52px;right:0;width:min(300px,86vw);background:var(--bg);border:1px solid var(--ink);padding:14px;display:grid;gap:10px;font-size:16px}#set select{width:100%}
+@media(prefers-reduced-motion:reduce){.pg>img{transition:none}}@media(max-width:600px){#easy{font-size:18px}#n{margin-left:0}}
+</style></head><body><div id="pages"></div>
+<div id="bar"><div id="pr"><i></i></div><p id="easy" aria-live="polite"></p><div class="row"><button id="back" aria-label="Back">Back</button><button id="play">Read to me</button><button id="next">Next</button><button id="spd" aria-label="Reading speed"></button><button id="simple">Say it simply</button><button id="copy">Copy text</button><details><summary>Settings</summary><div id="set"><div class="row"><button id="slow">Slower</button><b id="rate"></b><button id="fast">Faster</button></div><button id="auto" aria-pressed="false">Keep going by itself</button><button id="full" aria-pressed="false">Show the whole page</button></div></details><span id="n"></span></div></div>
+<script>{
+const D=@DATA@,$=i=>document.getElementById(i),X=D.steps,K='focus-reader-'+D.key,NOTES=X.some(s=>s.easy);
+let st={i:0,rate:1,auto:false};try{st={...st,...JSON.parse(localStorage.getItem(K)||'{}')}}catch{}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch{}};
+let i=st.i>=X.length-1?0:Math.max(0,st.i|0),pos=0,tok=0,on=false,mode='text';
+$('pages').innerHTML=D.pages.map((p,k)=>`<div class="pg" id="p${k}" style="aspect-ratio:${p.w}/${p.h}"><img src="${p.src}" alt="Page ${p.n}"></div>`).join('');
+const pc=(v,t)=>v/t*100+'%';
+const box=(p,b,c)=>{const e=document.createElement('div'),{w,h}=D.pages[p];e.className=c;e.style.cssText=`left:${pc(b[0],w)};top:${pc(b[1],h)};width:${pc(b[2]-b[0],w)};height:${pc(b[3]-b[1],h)}`;$('p'+p).append(e);return e};
+X.forEach((s,k)=>s.parts.forEach(q=>{box(q.p,q.b,'hit').onclick=()=>go(k)}));
+history.scrollRestoration='manual';const au=new Audio;au.preservesPitch=true;
+const clear=c=>document.querySelectorAll(c).forEach(e=>e.remove());
+const mark=()=>{clear('.sen');clear('.wd');const W=X[i].words;if(!W.length||mode!=='text')return;const w=W[pos];if(!w)return;let a=pos,z=pos;while(a&&!W[a-1].e)a--;while(z<W.length-1&&!W[z].e)z++;
+const lines=[];for(let k=a;k<=z;k++){const v=W[k],l=lines[lines.length-1];if(l&&l.p===v.p&&Math.abs(l.b[1]-v.b[1])<4)l.b[2]=v.b[2];else lines.push({p:v.p,b:[...v.b]})}
+for(const l of lines)box(l.p,[l.b[0]-1,l.b[1],l.b[2]+1,l.b[3]],'sen');if(on){const e=box(w.p,[w.b[0]-1,w.b[1],w.b[2]+1,w.b[3]],'wd');const r=e.getBoundingClientRect(),low=$('bar').getBoundingClientRect().top;if(r.bottom>low-50||r.top<40)scrollBy({top:r.top-innerHeight*.25,behavior:'smooth'})}};
+const look=(smooth=true)=>{const s=X[i],at=(q,k)=>{const g=$('p'+q.p).getBoundingClientRect();return g.top+q.b[k]/D.pages[q.p].h*g.height},room=$('bar').getBoundingClientRect().top;
+const one=s.parts.filter(q=>q.p===s.parts[0].p),span=a=>[Math.min(...a.map(q=>at(q,1))),Math.max(...a.map(q=>at(q,3)))];let [y,z]=span(s.parts);if(z-y>room-30)[y,z]=span(one);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;scrollBy({top:y-Math.max(20,(room-z+y)/2),behavior:smooth&&!calm?'smooth':'instant'})};
+const show=(smooth=true)=>{clear('.cut');const s=X[i];for(const q of s.parts){const [a,b,c,d]=q.b,e=box(q.p,q.b,'cut'),m=new Image,P=D.pages[q.p];m.src=P.src;m.alt='';m.style.width=P.w/(c-a)*100+'%';m.style.left=-a/(c-a)*100+'%';m.style.top=-b/(d-b)*100+'%';e.append(m);$('p'+q.p).prepend(e)}
+if(NOTES){$('easy').innerHTML='<small>In simple words</small>';$('easy').append(s.easy)}$('n').textContent=`${i+1} of ${X.length}`;$('pr').firstChild.style.width=(i+1)/X.length*100+'%';$('back').disabled=!i;$('next').disabled=i===X.length-1;mark();
+look(smooth);st.i=i;save()};
+const label=()=>{$('play').textContent=on?'Pause':pos?'Keep reading':'Read to me'};
+const stop=()=>{tok++;on=false;au.pause();label();mark()};
+const play=(src,at,tick,done)=>{const t=++tok;if(au.dataset.k!==src.slice(-60)+src.length){au.src=src;au.dataset.k=src.slice(-60)+src.length}au.currentTime=at;au.defaultPlaybackRate=au.playbackRate=st.rate;au.onended=()=>{if(t===tok)done()};
+au.play().catch(()=>{if(t===tok){on=false;label()}});const f=()=>{if(t!==tok||au.ended)return;tick(au.currentTime);requestAnimationFrame(f)};f()};
+const read=()=>{const W=X[i].words;on=true;mode='text';label();if(pos>=W.length){after();return}
+const N=X[i];mark();play(N.a,pos?N.t[pos]:0,c=>{let k=pos;while(k<W.length-1&&N.t[k+1]<=c)k++;if(k!==pos){pos=k;mark()}},()=>{pos=W.length;read()})};
+const easy=done=>{mode='easy';mark();look();play(X[i].ea,0,()=>{},done)};
+const after=()=>{if(NOTES&&X[i].fig&&mode==='text'){easy(fin);return}fin()};
+const fin=()=>{mode='text';pos=0;if(st.auto&&i<X.length-1){i++;show();setTimeout(()=>{if(on)read()},600)}else{on=false;label();mark()}};
+const go=k=>{const was=on;stop();mode='text';pos=0;i=Math.max(0,Math.min(X.length-1,k));show();label();if(was)read()};
+$('play').onclick=()=>on?stop():read();$('back').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);
+$('simple').onclick=()=>{stop();on=true;label();easy(()=>{on=false;mode='text';label();mark()})};if(!NOTES)$('simple').hidden=$('easy').hidden=true;
+const rt=d=>{st.rate=Math.round(Math.max(.6,Math.min(3,st.rate+d))*100)/100;$('rate').textContent=st.rate.toFixed(2)+'×';$('spd').textContent='Speed '+(+st.rate.toFixed(2))+'×';save();if(d&&on){au.defaultPlaybackRate=au.playbackRate=st.rate}};$('slow').onclick=()=>rt(-.1);$('fast').onclick=()=>rt(.1);rt(0);const SP=[1,1.25,1.5,2,2.5],spd=()=>{const n=SP.find(x=>x>st.rate+.01)||SP[0];rt(n-st.rate)};$('spd').onclick=spd;
+const tg=(id,f)=>{$(id).onclick=()=>f()};const pa=()=>$('auto').setAttribute('aria-pressed',st.auto);tg('auto',()=>{st.auto=!st.auto;pa();save()});pa();tg('full',()=>$('full').setAttribute('aria-pressed',document.body.classList.toggle('full')));
+const copy=async()=>{const t=X[i].words.map(w=>w.t).join(' ').replace(/([a-z])- (?=[a-z])/g,'$1-');let ok=true;try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:0;opacity:0';document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
+$('copy').textContent=ok?'Copied':'Could not copy';setTimeout(()=>$('copy').textContent='Copy text',1500)};$('copy').onclick=copy;
+addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if((e.key==='c'||e.key==='C')&&!e.metaKey&&!e.ctrlKey){copy();return}if(e.key==='ArrowRight'){e.preventDefault();go(i+1)}else if(e.key==='ArrowLeft'){e.preventDefault();go(i-1)}else if(e.key==='f'||e.key==='F'){if(!e.metaKey&&!e.ctrlKey)spd()}else if(e.key===' '){e.preventDefault();e.target.blur&&e.target.blur();$('play').click()}});addEventListener('keyup',e=>{if(e.key===' '&&e.target.tagName==='BUTTON')e.preventDefault()});
+addEventListener('resize',()=>show(false));
+show(false);addEventListener('load',()=>{if(!on)show(false)});
+}</script></body></html>

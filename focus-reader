@@ -1,0 +1,4 @@
+#!/bin/sh
+d=$(cd "$(dirname "$0")" && pwd)
+[ -x "$d/.venv/bin/python" ] || { echo "Run this first: $d/setup.sh" >&2; exit 1; }
+exec "$d/.venv/bin/python" "$d/focus_reader.py" "$@"
